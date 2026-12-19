@@ -82,6 +82,8 @@
       <div class="cloud">
         <label for="code">🔑 암호는 여기! 👇 흰 칸에 적으세요</label>
         <input type="password" id="code" placeholder="여기에 암호 입력 (6자 이상)" autocomplete="current-password">
+        <input type="text" id="listTitle" placeholder="추첨 제목 (예: 연말 추첨)" maxlength="30" autocomplete="off" aria-label="추첨 제목">
+        <input type="date" id="listDate" aria-label="추첨 날짜">
         <button type="button" class="small" id="saveBtn">☁️ 명단 저장</button>
         <button type="button" class="small" id="loadBtn">불러오기</button>
         <p class="notice" id="cloudNotice" role="status"></p>
@@ -111,13 +113,21 @@
     </div>
   </div>
 
+  <div class="overlay" id="pickBox" hidden role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+    <div class="result">
+      <h2 id="pickTitle">☁️ 불러올 명단 고르기</h2>
+      <ul class="picks" id="pickList"></ul>
+      <button type="button" class="big" id="pickClose">닫기</button>
+    </div>
+  </div>
+
   <div class="overlay" id="loadBox" hidden role="dialog" aria-modal="true" aria-labelledby="loadTitle">
     <div class="result">
       <h2 id="loadTitle"></h2>
       <p id="loadDiff"></p>
       <ol class="preview" id="loadList"></ol>
       <div class="row center">
-        <button type="button" class="big" id="loadCancel">그만두기</button>
+        <button type="button" class="big" id="loadCancel">뒤로</button>
         <button type="button" class="big gold" id="loadOk">이 명단 불러오기</button>
       </div>
     </div>

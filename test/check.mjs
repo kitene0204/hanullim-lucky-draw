@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseNames, namesFromOcr, mergeNames, pool, pick, syncDecision } from '../js/logic.js';
+import { parseNames, namesFromOcr, mergeNames, pool, pick, syncDecision, toEntries, upsertEntry } from '../js/logic.js';
 
 assert.deepEqual(parseNames('1. 홍길동\n2) 이순신\n3.강감찬\n'), ['홍길동', '이순신', '강감찬']);
 assert.deepEqual(parseNames('홍길동, 이순신 강감찬'), ['홍길동', '이순신', '강감찬']);
@@ -33,4 +33,14 @@ assert.equal(syncDecision([], [], ['a']), 'apply');
 assert.equal(syncDecision(['a'], ['a'], ['a', 'b']), 'apply');
 assert.equal(syncDecision(['a', 'c'], ['a'], ['a', 'b']), 'ask');
 assert.equal(syncDecision(['a'], undefined, ['b']), 'ask');
+assert.deepEqual(toEntries(['a', 'b']), [{ title: '이전에 저장한 명단', date: '', names: ['a', 'b'] }]);
+assert.deepEqual(toEntries([]), []);
+assert.deepEqual(toEntries(undefined), []);
+let list = upsertEntry([], { title: '가', date: '2026-01-01', names: ['a'] });
+list = upsertEntry(list, { title: '나', date: '2026-12-01', names: ['b'] });
+list = upsertEntry(list, { title: '가', date: '2026-01-01', names: ['c'] });
+assert.deepEqual(list.map((e) => [e.title, e.names[0]]), [['나', 'b'], ['가', 'c']]);
+for (let i = 0; i < 40; i++) list = upsertEntry(list, { title: `t${i}`, date: '2026-12-31', names: [] });
+assert.equal(list.length, 30);
+assert.equal(upsertEntry(list, { title: '옛날', date: '2020-01-01', names: [] }).at(-1).title, '옛날');
 console.log('모두 통과');

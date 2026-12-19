@@ -110,3 +110,22 @@ export function syncDecision(local, synced, server) {
   if (same(local, server)) return 'same';
   return !local.length || same(local, synced) ? 'apply' : 'ask';
 }
+
+// ── 날짜·제목별 저장 목록 ──
+export const entryKey = (e) => `${e.date}|${e.title}`;
+
+export function toEntries(stored) {
+  if (!Array.isArray(stored)) return [];
+  const texts = (list) => list.filter((n) => typeof n === 'string');
+  // 예전 방식(이름만 저장)은 한 묶음으로 보여 준다
+  if (typeof stored[0] === 'string') return [{ title: '이전에 저장한 명단', date: '', names: texts(stored) }];
+  return stored
+    .filter((e) => e && typeof e.title === 'string' && Array.isArray(e.names))
+    .map((e) => ({ title: e.title, date: String(e.date || ''), names: texts(e.names) }));
+}
+
+// 날짜와 제목이 같으면 덮어쓰고, 최근 날짜부터 30개까지
+export function upsertEntry(entries, entry) {
+  const others = entries.filter((e) => entryKey(e) !== entryKey(entry));
+  return [entry, ...others.slice(0, 29)].sort((a, b) => b.date.localeCompare(a.date));
+}

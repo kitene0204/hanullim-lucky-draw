@@ -1,4 +1,4 @@
-import { parseNames, namesFromOcr, mergeNames, pool, pick, randomInt, syncDecision } from './logic.js';
+import { parseNames, namesFromOcr, mergeNames, pool, pick, randomInt, syncDecision, entryKey, toEntries, upsertEntry } from './logic.js';
 import { readImage } from './ocr.js';
 import { rpc } from './cloud.js';
 import { sound, unlock, tick, pop, fanfare } from './sound.js';
@@ -332,12 +332,12 @@ addEventListener('paste', (e) => {
 });
 
 // 불러오기 전에 저장해 둔 이름을 보여 준다
-function previewLoad(names) {
+function previewLoad(names, title) {
   const now = new Set(state.people);
   const saved = new Set(names);
   const added = names.filter((n) => !now.has(n));
   const removed = state.people.filter((n) => !saved.has(n));
-  $('loadTitle').textContent = `☁️ 저장해 둔 명단 ${names.length}명`;
+  $('loadTitle').textContent = `☁️ ${title} · ${names.length}명`;
   $('loadDiff').textContent = !state.people.length ? '지금 화면에는 명단이 없어요.'
     : !added.length && !removed.length ? `지금 화면(${state.people.length}명)과 같아요.`
       : [`지금 화면은 ${state.people.length}명`,
@@ -365,6 +365,44 @@ const CLOUD_MESSAGES = {
   short: '암호는 6자 이상으로 해 주세요.',
   bad: '명단이 너무 커서 저장하지 못했어요.',
 };
+const entryLabel = (e) => (e.date ? `${e.date} ${e.title}` : e.title);
+
+// 저장해 둔 목록에서 하나를 고르거나 지운다
+function pickEntry(entries) {
+  $('pickBox').hidden = false;
+  return new Promise((resolve) => {
+    const done = (choice) => {
+      $('pickBox').hidden = true;
+      resolve(choice);
+    };
+    $('pickList').replaceChildren(...entries.map((entry) => {
+      const li = el('li');
+      const open = button(entry.title, () => done({ entry }), 'open');
+      open.append(el('small', `${entry.date || '날짜 없음'} · ${entry.names.length}명`));
+      const del = button('🗑️', () => done({ entry, remove: true }), 'del');
+      del.setAttribute('aria-label', `${entryLabel(entry)} 지우기`);
+      li.append(open, del);
+      return li;
+    }));
+    $('pickClose').onclick = () => done(null);
+  });
+}
+
+function remember(entry) {
+  state.currentKey = entryKey(entry);
+  state.synced = [...entry.names];
+  $('listTitle').value = entry.date ? entry.title : '';
+  if (entry.date) $('listDate').value = entry.date;
+}
+
+function apply(entry) {
+  remember(entry);
+  state.people = [...entry.names];
+  state.excluded = state.excluded.filter((n) => entry.names.includes(n));
+  save();
+  render();
+}
+
 let syncing = false;
 async function cloud(action, auto = false) {
   if (syncing || rolling) return;
@@ -377,38 +415,66 @@ async function cloud(action, auto = false) {
   if (action === 'save' && !state.people.length) return say('저장할 명단이 없어요. 먼저 명단에 넣어 주세요.');
   syncing = true;
   say(action === 'save' ? '저장하는 중…' : '불러오는 중…');
+  const fail = (res) => say(CLOUD_MESSAGES[res.status] || '실패했어요. 다시 해 주세요.');
   try {
-    const res = action === 'save'
-      ? await rpc('ld_save', { p_code: code, p_names: state.people })
-      : await rpc('ld_load', { p_code: code });
-    if (res.status !== 'ok') return say(CLOUD_MESSAGES[res.status] || '실패했어요. 다시 해 주세요.');
-    try { localStorage.setItem(CODE_KEY, code); } catch { /* 기억 못 해도 괜찮음 */ }
+    const res = await rpc('ld_load', { p_code: code });
+    if (res.status !== 'ok' && !(action === 'save' && res.status === 'none')) return fail(res);
+    let entries = toEntries(res.names);
+    const put = () => rpc('ld_save', { p_code: code, p_names: entries });
+    const keepCode = () => {
+      try { localStorage.setItem(CODE_KEY, code); } catch { /* 기억 못 해도 괜찮음 */ }
+    };
+
     if (action === 'save') {
-      state.synced = [...state.people];
+      const entry = {
+        title: $('listTitle').value.trim() || '연말 추첨',
+        date: $('listDate').value || today(),
+        names: [...state.people],
+      };
+      entries = upsertEntry(entries, entry);
+      const saved = await put();
+      if (saved.status !== 'ok') return fail(saved);
+      keepCode();
+      remember(entry);
       save();
-      return say(`${state.people.length}명을 저장했어요.`);
+      return say(`'${entryLabel(entry)}' ${entry.names.length}명을 저장했어요.`);
     }
-    const names = res.names.filter((n) => typeof n === 'string');
-    const decision = syncDecision(state.people, state.synced || [], names);
-    if (rolling) return say('');
-    // 직접 '불러오기'를 눌렀거나 이 기기에서 고친 명단이 있으면, 목록을 보여 주고 확인받는다
-    if ((!auto || decision === 'ask') && !(await previewLoad(names))) return say('');
-    state.synced = [...names];
-    if (decision === 'same') {
-      save();
-      return say(auto ? '' : `${names.length}명, 저장해 둔 명단과 같아요.`);
+
+    keepCode();
+    if (auto) {
+      // 마지막에 쓰던 명단만 맞춘다. 고른 적이 없으면 목록이 하나이고 화면이 비었을 때만
+      const entry = entries.find((e) => entryKey(e) === state.currentKey)
+        || (!state.people.length && entries.length === 1 ? entries[0] : null);
+      if (!entry) return say(entries.length ? `저장해 둔 명단이 ${entries.length}개 있어요. '불러오기'를 눌러 고르세요.` : '');
+      const decision = syncDecision(state.people, state.synced || [], entry.names);
+      if (rolling || (decision === 'ask' && !(await previewLoad(entry.names, entryLabel(entry))))) return say('');
+      apply(entry);
+      return say(decision === 'same' ? '' : `'${entryLabel(entry)}' ${entry.names.length}명을 불러왔어요.`);
     }
-    state.people = names;
-    state.excluded = state.excluded.filter((n) => names.includes(n));
-    save();
-    render();
-    say(`${names.length}명을 불러왔어요.`);
+
+    while (entries.length) {
+      say('');
+      const choice = await pickEntry(entries);
+      if (!choice) return;
+      const { entry, remove } = choice;
+      if (remove) {
+        if (!confirm(`'${entryLabel(entry)}' 저장분을 지울까요?`)) continue;
+        entries = entries.filter((e) => e !== entry);
+        const saved = await put();
+        if (saved.status !== 'ok') return fail(saved);
+      } else if (await previewLoad(entry.names, entryLabel(entry))) {
+        apply(entry);
+        return say(`'${entryLabel(entry)}' ${entry.names.length}명을 불러왔어요.`);
+      }
+    }
+    say(CLOUD_MESSAGES.none);
   } catch {
     say('서버에 연결하지 못했어요. 인터넷을 확인해 주세요.');
   } finally {
     syncing = false;
   }
 }
+const today = () => new Date().toLocaleDateString('sv-SE'); // 2026-12-20 모양
 $('saveBtn').addEventListener('click', () => cloud('save'));
 $('loadBtn').addEventListener('click', () => cloud('load'));
 
@@ -430,7 +496,7 @@ $('resetBtn').addEventListener('click', () => {
 });
 
 $('copyBtn').addEventListener('click', async () => {
-  const text = ['🎉 한울림 연말 추첨 결과', ...state.winners.map(
+  const text = [`🎉 ${$('listTitle').value.trim() || '한울림 연말 추첨'} 결과`, ...state.winners.map(
     (w, i) => `${i + 1}. ${w.name}${w.prize ? ` - ${w.prize}` : ''}`,
   )].join('\n');
   try {
@@ -459,6 +525,7 @@ applySettings();
 render();
 
 // 암호를 기억하는 기기는 열 때마다 저장해 둔 명단과 맞춘다
+$('listDate').value = today();
 try {
   $('code').value = localStorage.getItem(CODE_KEY) || '';
 } catch { /* 저장 불가 */ }
