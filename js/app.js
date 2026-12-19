@@ -319,7 +319,10 @@ async function cloud(action, auto = false) {
   if (syncing || rolling) return;
   const say = (msg) => { $('cloudNotice').textContent = msg; };
   const code = $('code').value;
-  if (code.length < 6) return say(CLOUD_MESSAGES.short);
+  if (code.length < 6) {
+    if (!auto) $('code').focus();
+    return say(CLOUD_MESSAGES.short);
+  }
   if (action === 'save' && !state.people.length) return say('저장할 명단이 없어요. 먼저 명단에 넣어 주세요.');
   syncing = true;
   say(action === 'save' ? '저장하는 중…' : '불러오는 중…');

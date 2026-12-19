@@ -138,7 +138,8 @@ textarea { resize: vertical; margin-bottom: 8px; }
 .upload input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .upload:focus-within { outline: 3px solid var(--color-title); outline-offset: 2px; }
 .cloud { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.cloud input { flex: 1 1 100%; }
+.cloud label { flex: 1 1 100%; font-family: var(--font-ui); color: var(--color-title); word-break: keep-all; }
+.cloud input { flex: 1 1 100%; min-height: 52px; border: 3px solid var(--color-accent); }
 .cloud button { flex: 1; }
 #cloudNotice { margin: 0 0 8px; }
 .notice { margin-top: 8px; word-break: keep-all; color: var(--color-title); }
