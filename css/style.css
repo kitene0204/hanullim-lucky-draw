@@ -156,6 +156,7 @@ textarea { resize: vertical; margin-bottom: 8px; }
 .cloud button { flex: 1; min-height: 52px; font-size: 1.05rem; font-weight: 700; background: var(--color-paper); border-color: var(--color-accent-ink); color: var(--color-accent-ink); }
 .cloud #saveBtn { background: var(--color-red); border-color: var(--color-red); color: var(--color-red-ink); }
 .cloud #cloudNotice { flex: 1 1 100%; margin: 0; text-align: center; font-weight: 700; color: var(--color-accent-ink); }
+button.upload.paste { width: 100%; border-style: solid; }
 .notice { margin-top: 8px; word-break: keep-all; color: var(--color-title); }
 .notice:empty { display: none; }
 .hint { font-size: 0.82rem; color: var(--color-muted); margin: 8px 0; word-break: keep-all; }

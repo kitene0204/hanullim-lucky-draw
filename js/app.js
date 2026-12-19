@@ -308,9 +308,26 @@ async function readShots(files) {
     $('shot').value = '';
   }
 }
+$('pasteBtn').addEventListener('click', async () => {
+  const say = (msg) => { $('notice').textContent = msg; };
+  try {
+    const files = [];
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find((t) => t.startsWith('image/'));
+      if (type) files.push(new File([await item.getType(type)], 'paste', { type }));
+    }
+    if (files.length) readShots(files);
+    else say('복사해 둔 그림이 없어요. 화면을 캡처(PC는 Win+Shift+S)한 뒤 다시 눌러 주세요.');
+  } catch {
+    say("붙여넣기가 막혔어요. '허용'을 누르거나, Ctrl+V 또는 '스크린샷에서 이름 읽기'를 써 주세요.");
+  }
+});
 $('shot').addEventListener('change', (e) => readShots([...e.target.files]));
 addEventListener('paste', (e) => {
-  const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+  let files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+  if (!files.length) {
+    files = [...(e.clipboardData?.items || [])].filter((i) => i.type.startsWith('image/')).map((i) => i.getAsFile()).filter(Boolean);
+  }
   if (files.length) { e.preventDefault(); readShots(files); }
 });
 
