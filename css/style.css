@@ -187,6 +187,12 @@ button.upload.paste { width: 100%; border-style: solid; }
 .result .row .big { width: auto; flex: 1 1 160px; max-width: 320px; }
 @keyframes pop { from { transform: scale(0.2); opacity: 0; } }
 
+#loadDiff { margin-top: 8px; word-break: keep-all; }
+.preview { list-style: none; counter-reset: n; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin: 14px 0; max-height: 46vh; overflow-y: auto; }
+.preview li { counter-increment: n; background: var(--color-field); border: 2px solid var(--color-line); border-radius: 10px; padding: 4px; word-break: keep-all; overflow-wrap: anywhere; }
+.preview li::before { content: counter(n) '. '; color: var(--color-muted); font-size: 0.8rem; }
+.preview li.new { border-color: var(--color-accent); font-weight: 700; }
+
 #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
 
 @media (prefers-reduced-motion: reduce) { .stage.rolling { animation: none; } .winners li { animation-duration: 0.01s; } }

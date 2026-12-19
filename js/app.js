@@ -331,6 +331,31 @@ addEventListener('paste', (e) => {
   if (files.length) { e.preventDefault(); readShots(files); }
 });
 
+// 불러오기 전에 저장해 둔 이름을 보여 준다
+function previewLoad(names) {
+  const now = new Set(state.people);
+  const saved = new Set(names);
+  const added = names.filter((n) => !now.has(n));
+  const removed = state.people.filter((n) => !saved.has(n));
+  $('loadTitle').textContent = `☁️ 저장해 둔 명단 ${names.length}명`;
+  $('loadDiff').textContent = !state.people.length ? '지금 화면에는 명단이 없어요.'
+    : !added.length && !removed.length ? `지금 화면(${state.people.length}명)과 같아요.`
+      : [`지금 화면은 ${state.people.length}명`,
+        added.length ? `새로 들어오는 이름 ${added.length}명(노란 테두리)` : '',
+        removed.length ? `빠지는 이름: ${removed.join(', ')}` : ''].filter(Boolean).join(' · ');
+  $('loadList').replaceChildren(...names.map((n) => el('li', n, state.people.length && !now.has(n) ? 'new' : '')));
+  $('loadBox').hidden = false;
+  return new Promise((resolve) => {
+    const done = (ok) => {
+      $('loadBox').hidden = true;
+      $('loadOk').onclick = $('loadCancel').onclick = null;
+      resolve(ok);
+    };
+    $('loadOk').onclick = () => done(true);
+    $('loadCancel').onclick = () => done(false);
+  });
+}
+
 // 명단 저장·불러오기. 암호는 맞았을 때만 이 기기에 기억해 둔다
 const CODE_KEY = `${KEY}-code`;
 const CLOUD_MESSAGES = {
@@ -366,9 +391,8 @@ async function cloud(action, auto = false) {
     const names = res.names.filter((n) => typeof n === 'string');
     const decision = syncDecision(state.people, state.synced || [], names);
     if (rolling) return say('');
-    // 직접 '불러오기'를 눌렀을 때 지금 명단과 다르면 항상 확인한다
-    const mustAsk = decision === 'ask' || (!auto && decision === 'apply' && state.people.length);
-    if (mustAsk && !confirm(`저장해 둔 명단은 ${names.length}명, 지금 화면은 ${state.people.length}명이에요.\n저장해 둔 명단으로 바꿀까요?`)) return say('');
+    // 직접 '불러오기'를 눌렀거나 이 기기에서 고친 명단이 있으면, 목록을 보여 주고 확인받는다
+    if ((!auto || decision === 'ask') && !(await previewLoad(names))) return say('');
     state.synced = [...names];
     if (decision === 'same') {
       save();
