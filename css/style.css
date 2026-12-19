@@ -130,6 +130,13 @@ textarea { resize: vertical; margin-bottom: 8px; }
 .history .who { flex: 1; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
 .history .who small { display: block; color: var(--color-muted); }
 
+.upload {
+  display: flex; align-items: center; justify-content: center; text-align: center; position: relative;
+  min-height: 52px; margin-bottom: 8px; padding: 8px 14px; border: 2px dashed var(--color-title); border-radius: 14px;
+  background: var(--color-field); font-family: var(--font-ui); word-break: keep-all; cursor: pointer;
+}
+.upload input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.upload:focus-within { outline: 3px solid var(--color-title); outline-offset: 2px; }
 .notice { margin-top: 8px; word-break: keep-all; color: var(--color-title); }
 .notice:empty { display: none; }
 .hint { font-size: 0.82rem; color: var(--color-muted); margin: 8px 0; word-break: keep-all; }

@@ -61,3 +61,45 @@ export function pick(list, count) {
   while (out.length < count && bag.length) out.push(bag.splice(randomInt(bag.length), 1)[0]);
   return out;
 }
+
+// ── 스크린샷에서 읽은 글자 → 이름 목록 ──
+const UI_WORDS = /전체보기|댓글|투표|참석|불참|미정|마감|출전|신고|세팅|시까지|이후|갈게요|중요|가능|시간|명단/;
+const NAME = /^[가-힣][가-힣#○*]{1,3}[A-Za-z]?$/;
+
+export function namesFromOcr(text) {
+  const lines = String(text)
+    .split(/\n/)
+    .map((l) => l.replace(/[，、]/g, ',').replace(/(?<=[가-힣])\s*[.·]\s*(?=[가-힣])/g, ',').trim())
+    .filter(Boolean);
+  const pieces = (line) => line.split(',').map((p) => p.replace(/[^가-힣A-Za-z#○*]/g, '')).filter(Boolean);
+  const isList = (line) => {
+    const p = pieces(line);
+    return line.includes(',') && !UI_WORDS.test(line) && p.filter((n) => NAME.test(n)).length * 2 >= p.length;
+  };
+
+  // 쉼표로 이어진 줄이 없으면: 한 줄에 한 명씩 적힌 캡처
+  if (!lines.some(isList)) {
+    return lines.filter((l) => !UI_WORDS.test(l)).map((l) => l.replace(/[^가-힣A-Za-z#○*]/g, '')).filter((n) => NAME.test(n));
+  }
+
+  const names = [];
+  let open = false; // 앞 줄이 명단이어서 이어질 수 있는 상태
+  let comma = true;
+  for (const line of lines) {
+    const p = pieces(line);
+    const tail = open && !UI_WORDS.test(line) && p.length === 1 && p[0].length <= 4; // 다음 줄로 넘어간 마지막 이름
+    if (!isList(line) && !tail) {
+      open = false;
+      continue;
+    }
+    // 줄 끝에서 이름이 잘렸으면 붙인다 ("이" + "계현")
+    if (open && !comma && !line.startsWith(',') && names.length && p.length
+      && names[names.length - 1].length + p[0].length <= 4) {
+      names[names.length - 1] += p.shift();
+    }
+    names.push(...p);
+    open = true;
+    comma = line.endsWith(',');
+  }
+  return names.filter((n) => NAME.test(n));
+}

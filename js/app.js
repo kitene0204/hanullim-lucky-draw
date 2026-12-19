@@ -1,4 +1,5 @@
-import { parseNames, mergeNames, pool, pick, randomInt } from './logic.js';
+import { parseNames, namesFromOcr, mergeNames, pool, pick, randomInt } from './logic.js';
+import { readImage } from './ocr.js';
 import { sound, unlock, tick, pop, fanfare } from './sound.js';
 import { burst } from './confetti.js';
 
@@ -268,6 +269,39 @@ $('addBtn').addEventListener('click', () => {
     : '');
   save();
   render();
+});
+
+// 스크린샷 → 글자 읽기 → 위 칸에 채우고, 확인한 뒤 '명단에 넣기'
+let reading = false;
+async function readShots(files) {
+  if (reading || !files.length) return;
+  reading = true;
+  $('shot').disabled = true;
+  const say = (msg) => { $('notice').textContent = msg; };
+  try {
+    const found = [];
+    for (const [i, file] of files.entries()) {
+      const prefix = files.length > 1 ? `사진 ${i + 1}/${files.length} · ` : '';
+      found.push(...namesFromOcr(await readImage(file, (msg) => say(prefix + msg))));
+    }
+    if (!found.length) say('이름을 못 찾았어요. 이름 부분만 크게 잘라서 다시 올려 주세요.');
+    else {
+      const before = $('input').value.trim();
+      $('input').value = (before ? `${before}\n` : '') + found.join(', ');
+      say(`${found.length}명을 읽었어요. 틀린 글자와 인원수를 확인하고 '명단에 넣기'를 눌러 주세요.`);
+    }
+  } catch {
+    say('글자를 읽지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.');
+  } finally {
+    reading = false;
+    $('shot').disabled = false;
+    $('shot').value = '';
+  }
+}
+$('shot').addEventListener('change', (e) => readShots([...e.target.files]));
+addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+  if (files.length) { e.preventDefault(); readShots(files); }
 });
 
 $('clearBtn').addEventListener('click', () => {
