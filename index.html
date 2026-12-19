@@ -76,12 +76,12 @@
         <button type="button" class="small" id="clearBtn">명단 지우기</button>
       </div>
       <div class="cloud">
-        <label for="code">🔑 저장 암호 — 아래 칸을 눌러 적으세요</label>
+        <label for="code">🔑 암호는 여기! 👇 흰 칸에 적으세요</label>
         <input type="password" id="code" placeholder="여기에 암호 입력 (6자 이상)" autocomplete="current-password">
         <button type="button" class="small" id="saveBtn">☁️ 명단 저장</button>
         <button type="button" class="small" id="loadBtn">불러오기</button>
+        <p class="notice" id="cloudNotice" role="status"></p>
       </div>
-      <p class="notice" id="cloudNotice" role="status"></p>
       <label class="upload" id="uploadLabel">
         <input type="file" id="shot" accept="image/*" multiple>
         <span>📷 스크린샷에서 이름 읽기</span>
