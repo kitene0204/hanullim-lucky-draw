@@ -1,4 +1,4 @@
-import { parseNames, namesFromOcr, mergeNames, pool, pick, randomInt } from './logic.js';
+import { parseNames, namesFromOcr, mergeNames, pool, pick, randomInt, syncDecision } from './logic.js';
 import { readImage } from './ocr.js';
 import { rpc } from './cloud.js';
 import { sound, unlock, tick, pop, fanfare } from './sound.js';
@@ -358,11 +358,22 @@ async function cloud(action, auto = false) {
       : await rpc('ld_load', { p_code: code });
     if (res.status !== 'ok') return say(CLOUD_MESSAGES[res.status] || '실패했어요. 다시 해 주세요.');
     try { localStorage.setItem(CODE_KEY, code); } catch { /* 기억 못 해도 괜찮음 */ }
-    if (action === 'save') return say(`${state.people.length}명을 저장했어요.`);
+    if (action === 'save') {
+      state.synced = [...state.people];
+      save();
+      return say(`${state.people.length}명을 저장했어요.`);
+    }
     const names = res.names.filter((n) => typeof n === 'string');
-    const differs = state.people.length && state.people.join() !== names.join();
+    const decision = syncDecision(state.people, state.synced || [], names);
     if (rolling) return say('');
-    if (differs && !(!auto && confirm(`지금 명단을 저장해 둔 ${names.length}명으로 바꿀까요?`))) return say('');
+    // 직접 '불러오기'를 눌렀을 때 지금 명단과 다르면 항상 확인한다
+    const mustAsk = decision === 'ask' || (!auto && decision === 'apply' && state.people.length);
+    if (mustAsk && !confirm(`저장해 둔 명단은 ${names.length}명, 지금 화면은 ${state.people.length}명이에요.\n저장해 둔 명단으로 바꿀까요?`)) return say('');
+    state.synced = [...names];
+    if (decision === 'same') {
+      save();
+      return say(auto ? '' : `${names.length}명, 저장해 둔 명단과 같아요.`);
+    }
     state.people = names;
     state.excluded = state.excluded.filter((n) => names.includes(n));
     save();
@@ -423,8 +434,8 @@ addEventListener('gesturestart', (e) => e.preventDefault());
 applySettings();
 render();
 
-// 암호를 기억하는 기기에서 명단이 비어 있으면 알아서 불러온다
+// 암호를 기억하는 기기는 열 때마다 저장해 둔 명단과 맞춘다
 try {
   $('code').value = localStorage.getItem(CODE_KEY) || '';
 } catch { /* 저장 불가 */ }
-if ($('code').value && !state.people.length) cloud('load', true);
+if ($('code').value) cloud('load', true);

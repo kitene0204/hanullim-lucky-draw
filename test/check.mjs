@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseNames, namesFromOcr, mergeNames, pool, pick } from '../js/logic.js';
+import { parseNames, namesFromOcr, mergeNames, pool, pick, syncDecision } from '../js/logic.js';
 
 assert.deepEqual(parseNames('1. 홍길동\n2) 이순신\n3.강감찬\n'), ['홍길동', '이순신', '강감찬']);
 assert.deepEqual(parseNames('홍길동, 이순신 강감찬'), ['홍길동', '이순신', '강감찬']);
@@ -28,4 +28,9 @@ assert.deepEqual(
   ['김하늘', '이바다', '박구름', '최나무', '이바람', '정별', '강산', '조은빛', '윤슬기'],
 );
 assert.deepEqual(namesFromOcr('참석자 명단\n1 김하늘\n2 이바다\n전체보기'), ['김하늘', '이바다']);
+assert.equal(syncDecision(['a'], [], ['a']), 'same');
+assert.equal(syncDecision([], [], ['a']), 'apply');
+assert.equal(syncDecision(['a'], ['a'], ['a', 'b']), 'apply');
+assert.equal(syncDecision(['a', 'c'], ['a'], ['a', 'b']), 'ask');
+assert.equal(syncDecision(['a'], undefined, ['b']), 'ask');
 console.log('모두 통과');

@@ -103,3 +103,10 @@ export function namesFromOcr(text) {
   }
   return names.filter((n) => NAME.test(n));
 }
+
+// 서버 명단을 어떻게 받을지: 같으면 그대로, 이 기기에서 안 고쳤으면 바로 바꾸고, 고쳤으면 물어본다
+export function syncDecision(local, synced, server) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (same(local, server)) return 'same';
+  return !local.length || same(local, synced) ? 'apply' : 'ask';
+}
