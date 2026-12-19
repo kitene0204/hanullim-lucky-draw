@@ -110,6 +110,10 @@ textarea { resize: vertical; margin-bottom: 8px; }
 .counts { text-align: center; font-family: var(--font-ui); margin-bottom: 12px; word-break: keep-all; }
 .counts b { color: var(--color-title); font-size: 1.2rem; }
 
+.outbox { margin-bottom: 12px; padding: 12px; border: 3px solid var(--color-red); border-radius: 16px; background: var(--color-field); }
+.outbox p { font-family: var(--font-title); text-align: center; word-break: keep-all; margin-bottom: 8px; }
+.outbox ul { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.outbox button { background: var(--color-red); border-color: var(--color-red); color: var(--color-red-ink); padding: 6px 14px; font-weight: 700; }
 .modes { display: grid; gap: 12px; }
 .big { min-height: 62px; padding: 10px 22px; font-size: 1.3rem; font-weight: 700; width: 100%; }
 .gold { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }

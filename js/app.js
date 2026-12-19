@@ -64,6 +64,14 @@ function render() {
     '남은 사람 ', el('b', `${left}명`), ` · 당첨 ${state.winners.length}명`,
     excluded.size ? ` · 제외 ${excluded.size}명` : '',
   );
+  // 제외된 사람은 뽑기 버튼 위에 크게 보여 준다
+  $('outBox').hidden = !excluded.size;
+  $('outTitle').textContent = `🚫 제외된 사람 ${excluded.size}명 (이름을 누르면 되돌려요)`;
+  $('outList').replaceChildren(...state.excluded.map((name) => {
+    const li = el('li');
+    li.append(button(`${name} ↩`, () => restore(name)));
+    return li;
+  }));
   if (!rolling) {
     $('stageLabel').textContent = !state.people.length ? '참석자 명단을 먼저 넣어 주세요'
       : left ? '두근두근, 다음 주인공은?' : '모두 뽑았어요!';
@@ -82,11 +90,7 @@ function render() {
     const li = el('li', undefined, winners.has(name) ? 'won' : excluded.has(name) ? 'out' : '');
     li.append(el('span', name));
     if (excluded.has(name)) {
-      li.append(button('되돌리기', () => {
-        state.excluded = state.excluded.filter((n) => n !== name);
-        save();
-        render();
-      }, 'back'));
+      li.append(button('되돌리기', () => restore(name), 'back'));
     }
     const x = button('×', () => {
       if (rolling) return;
@@ -102,6 +106,13 @@ function render() {
 
   $('copyBtn').disabled = !state.winners.length;
   renderButtons();
+}
+
+function restore(name) {
+  if (rolling) return;
+  state.excluded = state.excluded.filter((n) => n !== name);
+  save();
+  render();
 }
 
 function cancelWin(name) {
