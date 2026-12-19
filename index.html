@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>한울림 행운추첨</title>
+  <meta name="description" content="참석자 명단을 붙여넣고 중복 없이 뽑는 한울림 연말 경품 추첨기">
+  <meta name="theme-color" content="#0f1433">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="한울림 행운추첨">
+  <meta property="og:description" content="중복 없이 두구두구! 한울림 연말 경품 추첨">
+  <meta property="og:url" content="https://hanullim-lucky-draw.vercel.app/">
+  <meta property="og:image" content="https://hanullim-lucky-draw.vercel.app/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="한울림 행운추첨">
+  <meta name="twitter:description" content="중복 없이 두구두구! 한울림 연말 경품 추첨">
+  <meta name="twitter:image" content="https://hanullim-lucky-draw.vercel.app/og-image.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="top">
+    <a class="logo" href="/" id="logo"><img src="/favicon.svg" alt="" width="34" height="34"><span>한울림 행운추첨</span></a>
+    <div class="tools">
+      <button type="button" class="tool" id="soundBtn" aria-pressed="true">🔊<small>효과음</small></button>
+      <button type="button" class="tool" id="voiceBtn" aria-pressed="false">🗣️<small>읽어주기</small></button>
+      <button type="button" class="tool" id="themeBtn">🌙<small>화면</small></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card draw" aria-label="추첨">
+      <label class="field">
+        <span>경품 이름 (안 써도 돼요)</span>
+        <input type="text" id="prize" placeholder="예: 3등 라켓 가방" maxlength="30" autocomplete="off">
+      </label>
+
+      <div class="stage" id="stage">
+        <p class="stage-label" id="stageLabel">참석자 명단을 먼저 넣어 주세요</p>
+        <p class="stage-name" id="stageName">🎁</p>
+      </div>
+
+      <p class="counts" id="counts" aria-live="polite"></p>
+
+      <div class="modes">
+        <button type="button" class="big gold" id="drawOne">1명 뽑기</button>
+        <div class="many">
+          <div class="stepper">
+            <button type="button" id="minus" aria-label="인원 줄이기">−</button>
+            <input type="number" id="many" value="3" min="1" inputmode="numeric" aria-label="한 번에 뽑을 인원">
+            <button type="button" id="plus" aria-label="인원 늘리기">+</button>
+          </div>
+          <button type="button" class="big red" id="drawMany">3명 뽑기</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="당첨 기록">
+      <div class="head">
+        <h2>🏆 당첨 기록</h2>
+        <div class="row">
+          <button type="button" class="small" id="copyBtn">결과 복사</button>
+          <button type="button" class="small" id="resetBtn">추첨 다시 하기</button>
+        </div>
+      </div>
+      <ol class="history" id="history"></ol>
+    </section>
+
+    <section class="card" aria-label="참석자 명단">
+      <div class="head">
+        <h2>📋 참석자 명단 <span id="total"></span></h2>
+        <button type="button" class="small" id="clearBtn">명단 지우기</button>
+      </div>
+      <textarea id="input" rows="5" placeholder="여기에 명단을 붙여넣으세요.&#10;줄바꿈·쉼표·띄어쓰기 모두 괜찮고, 번호(1. 2.)는 알아서 지워요."></textarea>
+      <button type="button" class="big gold" id="addBtn">명단에 넣기</button>
+      <p class="notice" id="notice" role="status"></p>
+      <p class="hint">이름의 ×를 누르면 명단에서 빠져요. 명단은 이 기기에만 저장돼요.</p>
+      <ul class="chips" id="chips"></ul>
+    </section>
+  </main>
+
+  <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="result">
+      <p class="result-prize" id="resultPrize"></p>
+      <h2 id="resultTitle">🎉 축하합니다! 🎉</h2>
+      <ul class="winners" id="winners"></ul>
+      <div class="row center">
+        <button type="button" class="big red" id="redrawBtn" hidden></button>
+        <button type="button" class="big gold" id="okBtn">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

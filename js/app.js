@@ -1,0 +1,317 @@
+import { parseNames, mergeNames, pool, pick, randomInt } from './logic.js';
+import { sound, unlock, tick, pop, fanfare } from './sound.js';
+import { burst } from './confetti.js';
+
+const $ = (id) => document.getElementById(id);
+const KEY = 'hanullim-lucky-draw';
+
+const state = { people: [], winners: [], excluded: [], round: 0, sound: true, voice: false, theme: 'dark' };
+try {
+  Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {});
+} catch { /* 저장을 못 쓰는 브라우저면 그냥 새로 시작 */ }
+
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    $('notice').textContent = '이 브라우저는 저장이 안 돼요. 창을 닫지 마세요.';
+  }
+}
+
+let rolling = false;
+let skip = null;
+let shown = null; // 지금 결과창에 보이는 회차
+let timers = [];
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function button(text, onClick, className) {
+  const b = el('button', text, className);
+  b.type = 'button';
+  b.addEventListener('click', onClick);
+  return b;
+}
+
+function manyValue() {
+  const left = pool(state).length;
+  const n = Math.floor(Number($('many').value)) || 1;
+  return Math.min(Math.max(n, 1), Math.max(left, 1));
+}
+
+function renderButtons() {
+  const left = pool(state).length;
+  const n = manyValue();
+  $('drawOne').disabled = rolling || left === 0;
+  $('drawMany').disabled = rolling || left === 0;
+  $('drawMany').textContent = `${n}명 뽑기`;
+  for (const id of ['minus', 'plus', 'many', 'addBtn', 'clearBtn', 'resetBtn']) $(id).disabled = rolling;
+}
+
+function render() {
+  const left = pool(state).length;
+  const winners = new Set(state.winners.map((w) => w.name));
+  const excluded = new Set(state.excluded);
+
+  $('total').textContent = state.people.length ? `(${state.people.length}명)` : '';
+  $('counts').replaceChildren(
+    '남은 사람 ', el('b', `${left}명`), ` · 당첨 ${state.winners.length}명`,
+    excluded.size ? ` · 제외 ${excluded.size}명` : '',
+  );
+  if (!rolling) {
+    $('stageLabel').textContent = !state.people.length ? '참석자 명단을 먼저 넣어 주세요'
+      : left ? '두근두근, 다음 주인공은?' : '모두 뽑았어요!';
+    $('stageName').textContent = left || !state.people.length ? '🎁' : '👏';
+  }
+
+  $('history').replaceChildren(...state.winners.map((w, i) => {
+    const li = el('li');
+    const who = el('span', w.name, 'who');
+    if (w.prize) who.append(el('small', w.prize));
+    li.append(el('span', `${i + 1}`, 'no'), who, button('취소', () => cancelWin(w.name), 'small'));
+    return li;
+  }).reverse());
+
+  $('chips').replaceChildren(...state.people.map((name) => {
+    const li = el('li', undefined, winners.has(name) ? 'won' : excluded.has(name) ? 'out' : '');
+    li.append(el('span', name));
+    if (excluded.has(name)) {
+      li.append(button('되돌리기', () => {
+        state.excluded = state.excluded.filter((n) => n !== name);
+        save();
+        render();
+      }, 'back'));
+    }
+    const x = button('×', () => {
+      if (rolling) return;
+      state.people = state.people.filter((n) => n !== name);
+      state.excluded = state.excluded.filter((n) => n !== name);
+      save();
+      render();
+    });
+    x.setAttribute('aria-label', `${name} 명단에서 빼기`);
+    li.append(x);
+    return li;
+  }));
+
+  $('copyBtn').disabled = !state.winners.length;
+  renderButtons();
+}
+
+function cancelWin(name) {
+  if (rolling || !confirm(`${name}님의 당첨을 취소할까요?\n취소하면 다시 뽑힐 수 있어요.`)) return;
+  state.winners = state.winners.filter((w) => w.name !== name);
+  save();
+  render();
+}
+
+function draw(count) {
+  if (rolling) return;
+  const bag = pool(state);
+  if (!bag.length) return;
+  unlock();
+  if (state.voice && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(' '));
+
+  // 당첨자는 누른 순간 정해지고 바로 저장 (중간에 새로고침해도 기록이 남음)
+  const chosen = pick(bag, count);
+  const prize = $('prize').value.trim();
+  const round = ++state.round;
+  state.winners.push(...chosen.map((name) => ({ name, prize, round })));
+  save();
+
+  rolling = true;
+  renderButtons();
+  document.activeElement?.blur();
+  const stage = $('stage');
+  stage.classList.add('rolling');
+  stage.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  $('stageLabel').textContent = '두구두구두구… (화면을 누르면 바로 공개)';
+
+  const started = performance.now();
+  const length = 3200;
+  let step = 0;
+  let last = '';
+  let timer;
+  const finish = () => {
+    clearTimeout(timer);
+    skip = null;
+    stage.classList.remove('rolling');
+    $('stageLabel').textContent = prize || '당첨!';
+    $('stageName').textContent = chosen.length === 1 ? chosen[0] : `${chosen.length}명 당첨`;
+    reveal(chosen, prize, round);
+  };
+  const roll = () => {
+    const passed = performance.now() - started;
+    if (passed >= length) return finish();
+    let name = bag[randomInt(bag.length)];
+    if (bag.length > 1) while (name === last) name = bag[randomInt(bag.length)];
+    last = name;
+    $('stageName').textContent = name;
+    tick(step++);
+    timer = setTimeout(roll, 60 + 340 * (passed / length) ** 3); // 점점 느려짐
+  };
+  skip = finish;
+  roll();
+}
+
+function winnerCard(name, round) {
+  const li = el('li');
+  li.append(el('b', name), button('자리에 없어요', () => absent(name, round)));
+  return li;
+}
+
+function reveal(chosen, prize, round) {
+  shown = { round, prize, missing: 0 };
+  $('resultPrize').textContent = prize;
+  $('redrawBtn').hidden = true;
+  const list = $('winners');
+  list.replaceChildren();
+  list.classList.toggle('solo', chosen.length === 1);
+  $('overlay').hidden = false;
+
+  const gap = chosen.length === 1 ? 0 : Math.min(450, 4000 / chosen.length);
+  const done = () => {
+    fanfare();
+    burst();
+    speak(chosen, prize);
+    rolling = false;
+    render();
+  };
+  timers = chosen.map((name, i) => setTimeout(() => {
+    list.append(winnerCard(name, round));
+    if (chosen.length > 1) pop();
+    if (i === chosen.length - 1) done();
+  }, gap * i));
+}
+
+// 자리에 없는 사람: 당첨에서 빼고 이번 추첨에서도 제외
+function absent(name, round) {
+  if (rolling || !confirm(`${name}님을 당첨에서 빼고, 남은 추첨에서도 제외할까요?`)) return;
+  state.winners = state.winners.filter((w) => !(w.name === name && w.round === round));
+  if (!state.excluded.includes(name)) state.excluded.push(name);
+  save();
+  for (const li of $('winners').children) {
+    if (li.querySelector('b').textContent === name) li.remove();
+  }
+  shown.missing++;
+  const again = Math.min(shown.missing, pool(state).length);
+  $('redrawBtn').hidden = again === 0;
+  $('redrawBtn').textContent = `${again}명 다시 뽑기`;
+  render();
+}
+
+function speak(names, prize) {
+  if (!state.voice || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(`${prize ? `${prize}. ` : ''}축하합니다. ${names.join('님, ')}님`);
+  u.lang = 'ko-KR';
+  setTimeout(() => speechSynthesis.speak(u), 900);
+}
+
+function close() {
+  if (rolling) return;
+  $('overlay').hidden = true;
+  window.speechSynthesis?.cancel();
+  render();
+}
+
+function applySettings() {
+  sound.on = state.sound;
+  document.documentElement.dataset.theme = state.theme;
+  $('soundBtn').setAttribute('aria-pressed', state.sound);
+  $('soundBtn').firstChild.textContent = state.sound ? '🔊' : '🔇';
+  $('voiceBtn').setAttribute('aria-pressed', state.voice);
+  $('themeBtn').firstChild.textContent = state.theme === 'dark' ? '🌙' : '☀️';
+  document.querySelector('meta[name="theme-color"]').content =
+    getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim();
+}
+
+function toggle(key, value) {
+  state[key] = value;
+  save();
+  applySettings();
+}
+
+$('soundBtn').addEventListener('click', () => {
+  toggle('sound', !state.sound);
+  if (state.sound) { unlock(); pop(); }
+});
+$('voiceBtn').addEventListener('click', () => toggle('voice', !state.voice));
+$('themeBtn').addEventListener('click', () => toggle('theme', state.theme === 'dark' ? 'light' : 'dark'));
+
+$('drawOne').addEventListener('click', () => draw(1));
+$('drawMany').addEventListener('click', () => {
+  $('many').value = manyValue();
+  draw(manyValue());
+});
+$('minus').addEventListener('click', () => { $('many').value = Math.max(manyValue() - 1, 1); renderButtons(); });
+$('plus').addEventListener('click', () => { $('many').value = manyValue() + 1; $('many').value = manyValue(); renderButtons(); });
+$('many').addEventListener('input', renderButtons);
+$('many').addEventListener('change', () => { $('many').value = manyValue(); });
+$('stage').addEventListener('click', () => skip?.());
+
+$('addBtn').addEventListener('click', () => {
+  const found = parseNames($('input').value);
+  if (!found.length) {
+    $('notice').textContent = '넣을 이름이 없어요. 위 칸에 명단을 붙여넣어 주세요.';
+    return;
+  }
+  const { people, duplicates, addedCount } = mergeNames(state.people, found);
+  state.people = people;
+  $('input').value = '';
+  $('notice').textContent = `${addedCount}명을 넣었어요.` + (duplicates.length
+    ? ` 겹친 이름 ${duplicates.length}개는 한 번만: ${[...new Set(duplicates)].join(', ')} (동명이인이면 '${duplicates[0]}B'처럼 넣어 주세요)`
+    : '');
+  save();
+  render();
+});
+
+$('clearBtn').addEventListener('click', () => {
+  if (!state.people.length && !state.winners.length) return;
+  if (!confirm('명단과 당첨 기록을 모두 지울까요?')) return;
+  Object.assign(state, { people: [], winners: [], excluded: [], round: 0 });
+  $('notice').textContent = '';
+  save();
+  render();
+});
+
+$('resetBtn').addEventListener('click', () => {
+  if (!state.winners.length && !state.excluded.length) return;
+  if (!confirm('당첨 기록을 지우고 처음부터 뽑을까요?\n명단은 그대로 남아요.')) return;
+  Object.assign(state, { winners: [], excluded: [], round: 0 });
+  save();
+  render();
+});
+
+$('copyBtn').addEventListener('click', async () => {
+  const text = ['🎉 한울림 연말 추첨 결과', ...state.winners.map(
+    (w, i) => `${i + 1}. ${w.name}${w.prize ? ` - ${w.prize}` : ''}`,
+  )].join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copyBtn').textContent = '복사됐어요!';
+    setTimeout(() => { $('copyBtn').textContent = '결과 복사'; }, 1500);
+  } catch {
+    prompt('길게 눌러 복사하세요', text);
+  }
+});
+
+$('okBtn').addEventListener('click', close);
+$('redrawBtn').addEventListener('click', () => {
+  const again = shown.missing;
+  $('prize').value = shown.prize;
+  close();
+  draw(again);
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('overlay').hidden) close(); });
+
+// 두 번 눌러 확대 방지
+addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+addEventListener('gesturestart', (e) => e.preventDefault());
+
+applySettings();
+render();
