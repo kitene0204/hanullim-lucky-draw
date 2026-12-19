@@ -1,5 +1,6 @@
 import { parseNames, namesFromOcr, mergeNames, pool, pick, randomInt } from './logic.js';
 import { readImage } from './ocr.js';
+import { rpc } from './cloud.js';
 import { sound, unlock, tick, pop, fanfare } from './sound.js';
 import { burst } from './confetti.js';
 
@@ -50,7 +51,7 @@ function renderButtons() {
   $('drawOne').disabled = rolling || left === 0;
   $('drawMany').disabled = rolling || left === 0;
   $('drawMany').textContent = `${n}명 뽑기`;
-  for (const id of ['minus', 'plus', 'many', 'addBtn', 'clearBtn', 'resetBtn']) $(id).disabled = rolling;
+  for (const id of ['minus', 'plus', 'many', 'addBtn', 'clearBtn', 'resetBtn', 'loadBtn']) $(id).disabled = rolling;
 }
 
 function render() {
@@ -304,6 +305,49 @@ addEventListener('paste', (e) => {
   if (files.length) { e.preventDefault(); readShots(files); }
 });
 
+// 명단 저장·불러오기. 암호는 맞았을 때만 이 기기에 기억해 둔다
+const CODE_KEY = `${KEY}-code`;
+const CLOUD_MESSAGES = {
+  setup: '서버 준비가 아직이에요. (SQL을 먼저 실행해야 해요)',
+  wrong: '암호가 달라요.',
+  none: '아직 저장해 둔 명단이 없어요.',
+  short: '암호는 6자 이상으로 해 주세요.',
+  bad: '명단이 너무 커서 저장하지 못했어요.',
+};
+let syncing = false;
+async function cloud(action, auto = false) {
+  if (syncing || rolling) return;
+  const say = (msg) => { $('cloudNotice').textContent = msg; };
+  const code = $('code').value;
+  if (code.length < 6) return say(CLOUD_MESSAGES.short);
+  if (action === 'save' && !state.people.length) return say('저장할 명단이 없어요. 먼저 명단에 넣어 주세요.');
+  syncing = true;
+  say(action === 'save' ? '저장하는 중…' : '불러오는 중…');
+  try {
+    const res = action === 'save'
+      ? await rpc('ld_save', { p_code: code, p_names: state.people })
+      : await rpc('ld_load', { p_code: code });
+    if (res.status !== 'ok') return say(CLOUD_MESSAGES[res.status] || '실패했어요. 다시 해 주세요.');
+    try { localStorage.setItem(CODE_KEY, code); } catch { /* 기억 못 해도 괜찮음 */ }
+    if (action === 'save') return say(`${state.people.length}명을 저장했어요.`);
+    const names = res.names.filter((n) => typeof n === 'string');
+    const differs = state.people.length && state.people.join() !== names.join();
+    if (rolling) return say('');
+    if (differs && !(!auto && confirm(`지금 명단을 저장해 둔 ${names.length}명으로 바꿀까요?`))) return say('');
+    state.people = names;
+    state.excluded = state.excluded.filter((n) => names.includes(n));
+    save();
+    render();
+    say(`${names.length}명을 불러왔어요.`);
+  } catch {
+    say('서버에 연결하지 못했어요. 인터넷을 확인해 주세요.');
+  } finally {
+    syncing = false;
+  }
+}
+$('saveBtn').addEventListener('click', () => cloud('save'));
+$('loadBtn').addEventListener('click', () => cloud('load'));
+
 $('clearBtn').addEventListener('click', () => {
   if (!state.people.length && !state.winners.length) return;
   if (!confirm('명단과 당첨 기록을 모두 지울까요?')) return;
@@ -349,3 +393,9 @@ addEventListener('gesturestart', (e) => e.preventDefault());
 
 applySettings();
 render();
+
+// 암호를 기억하는 기기에서 명단이 비어 있으면 알아서 불러온다
+try {
+  $('code').value = localStorage.getItem(CODE_KEY) || '';
+} catch { /* 저장 불가 */ }
+if ($('code').value && !state.people.length) cloud('load', true);

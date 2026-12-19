@@ -85,7 +85,7 @@ h2 { font-family: var(--font-title); font-weight: 400; font-size: 1.15rem; color
 .small { padding: 6px 12px; font-size: 0.88rem; }
 
 .field span { display: block; font-size: 0.85rem; color: var(--color-muted); margin-bottom: 4px; }
-input[type='text'], textarea {
+input[type='text'], input[type='password'], textarea {
   width: 100%; background: var(--color-field); border: 2px solid var(--color-line);
   border-radius: 12px; padding: 10px 12px; font-size: 1rem;
 }
@@ -137,6 +137,10 @@ textarea { resize: vertical; margin-bottom: 8px; }
 }
 .upload input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
 .upload:focus-within { outline: 3px solid var(--color-title); outline-offset: 2px; }
+.cloud { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.cloud input { flex: 1 1 100%; }
+.cloud button { flex: 1; }
+#cloudNotice { margin: 0 0 8px; }
 .notice { margin-top: 8px; word-break: keep-all; color: var(--color-title); }
 .notice:empty { display: none; }
 .hint { font-size: 0.82rem; color: var(--color-muted); margin: 8px 0; word-break: keep-all; }
