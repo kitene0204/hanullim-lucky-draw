@@ -47,10 +47,8 @@ function manyValue() {
 
 function renderButtons() {
   const left = pool(state).length;
-  const n = manyValue();
   $('drawOne').disabled = rolling || left === 0;
   $('drawMany').disabled = rolling || left === 0;
-  $('drawMany').textContent = `${n}명 뽑기`;
   for (const id of ['minus', 'plus', 'many', 'addBtn', 'clearBtn', 'resetBtn', 'loadBtn']) $(id).disabled = rolling;
 }
 
