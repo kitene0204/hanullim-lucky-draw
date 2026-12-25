@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="dark">
+<html lang="ko" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>한울림 행운추첨</title>
   <meta name="description" content="참석자 명단을 붙여넣고 중복 없이 뽑는 한울림 연말 경품 추첨기">
-  <meta name="theme-color" content="#0f1433">
+  <meta name="theme-color" content="#0a4131">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -13,22 +13,43 @@
   <meta property="og:title" content="한울림 행운추첨">
   <meta property="og:description" content="중복 없이 두구두구! 한울림 연말 경품 추첨">
   <meta property="og:url" content="https://hanullim-lucky-draw.vercel.app/">
-  <meta property="og:image" content="https://hanullim-lucky-draw.vercel.app/og-image.png">
+  <meta property="og:image" content="https://hanullim-lucky-draw.vercel.app/og-image.png?v=2">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="한울림 행운추첨">
   <meta name="twitter:description" content="중복 없이 두구두구! 한울림 연말 경품 추첨">
-  <meta name="twitter:image" content="https://hanullim-lucky-draw.vercel.app/og-image.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+  <meta name="twitter:image" content="https://hanullim-lucky-draw.vercel.app/og-image.png?v=2">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@noonnu/nanum-square-round@0.1.0/index.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@noonnu/gmarket-sans-medium@0.1.0/index.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@noonnu/yg-jalnan@0.1.0/index.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@noonnu/kyobo-hand@0.1.0/index.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@noonnu/line-seed-kr-bd@0.1.0/index.css">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-calendar-check" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></symbol>
+  <symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+  <symbol id="i-volume-x" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></symbol>
+  <symbol id="i-megaphone" viewBox="0 0 24 24"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-clipboard-paste" viewBox="0 0 24 24"><path d="M11 14h10"/><path d="M16 4h2a2 2 0 0 1 2 2v1.344"/><path d="m17 18 4-4-4-4"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 1.793-1.113"/><rect x="8" y="2" width="8" height="4" rx="1"/></symbol>
+</svg>
   <header class="top">
-    <a class="logo" href="/" id="logo"><img src="/favicon.svg" alt="" width="34" height="34"><span>한울림 행운추첨</span></a>
+    <a class="logo" href="/" id="logo" aria-label="행운추첨 첫 화면으로"><img src="/htc-white.webp" alt="" width="900" height="337"><span class="wordmark"><b>한울림</b> 행운추첨</span></a>
+    <nav class="apps" aria-label="한울림 앱">
+      <a href="https://hanullim-dashboard.vercel.app/"><svg class="ic" aria-hidden="true"><use href="#i-house"/></svg>대시보드</a>
+      <a href="https://hanullim-court.vercel.app/"><svg class="ic" aria-hidden="true"><use href="#i-calendar-check"/></svg>코트 예약</a>
+      <a href="/" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-ticket"/></svg>행운추첨</a>
+    </nav>
     <div class="tools">
-      <button type="button" class="tool" id="soundBtn" aria-pressed="true">🔊<small>효과음</small></button>
-      <button type="button" class="tool" id="voiceBtn" aria-pressed="false">🗣️<small>읽어주기</small></button>
-      <button type="button" class="tool" id="themeBtn">🌙<small>화면</small></button>
+      <button type="button" class="tool" id="soundBtn" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-volume-2"/></svg><small>효과음</small></button>
+      <button type="button" class="tool" id="voiceBtn" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-megaphone"/></svg><small>읽어주기</small></button>
+      <button type="button" class="tool" id="themeBtn"><svg class="ic" aria-hidden="true"><use href="#i-moon"/></svg><small>화면</small></button>
     </div>
   </header>
 
@@ -39,9 +60,11 @@
         <input type="text" id="prize" placeholder="예: 3등 라켓 가방" maxlength="30" autocomplete="off">
       </label>
 
-      <div class="stage" id="stage">
+      <div class="stage idle" id="stage">
+        <svg class="lines" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24H400M0 176H400M200 0V200M80 24V176M320 24V176M80 100H320" vector-effect="non-scaling-stroke"/></svg>
+        <i class="ball" aria-hidden="true"></i>
         <p class="stage-label" id="stageLabel">참석자 명단을 먼저 넣어 주세요</p>
-        <p class="stage-name" id="stageName">🎁</p>
+        <p class="stage-name" id="stageName"></p>
       </div>
 
       <p class="counts" id="counts" aria-live="polite"></p>
@@ -65,7 +88,7 @@
 
     <section class="card" aria-label="당첨 기록">
       <div class="head">
-        <h2>🏆 당첨 기록</h2>
+        <h2>당첨 기록</h2>
         <div class="row">
           <button type="button" class="small" id="copyBtn">결과 복사</button>
           <button type="button" class="small" id="resetBtn">추첨 다시 하기</button>
@@ -76,23 +99,23 @@
 
     <section class="card" aria-label="참석자 명단">
       <div class="head">
-        <h2>📋 참석자 명단 <span id="total"></span></h2>
+        <h2>참석자 명단 <span id="total"></span></h2>
         <button type="button" class="small" id="clearBtn">명단 지우기</button>
       </div>
       <div class="cloud">
-        <label for="code">🔑 암호는 여기! 👇 흰 칸에 적으세요</label>
+        <label for="code">암호는 여기! 흰 칸에 적으세요</label>
         <input type="password" id="code" placeholder="여기에 암호 입력 (6자 이상)" autocomplete="current-password">
         <input type="text" id="listTitle" placeholder="추첨 제목 (예: 연말 추첨)" maxlength="30" autocomplete="off" aria-label="추첨 제목">
         <input type="date" id="listDate" aria-label="추첨 날짜">
-        <button type="button" class="small" id="saveBtn">☁️ 명단 저장</button>
+        <button type="button" class="small" id="saveBtn">명단 저장</button>
         <button type="button" class="small" id="loadBtn">불러오기</button>
         <p class="notice" id="cloudNotice" role="status"></p>
       </div>
       <label class="upload" id="uploadLabel">
         <input type="file" id="shot" accept="image/*" multiple>
-        <span>📷 스크린샷에서 이름 읽기<br><small>PC는 화면을 캡처한 뒤 Ctrl+V로 붙여넣기</small></span>
+        <span><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg> 스크린샷에서 이름 읽기<br><small>PC는 화면을 캡처한 뒤 Ctrl+V로 붙여넣기</small></span>
       </label>
-      <button type="button" class="upload paste" id="pasteBtn">📋 복사한 캡처 그림 붙여넣기</button>
+      <button type="button" class="upload paste" id="pasteBtn"><svg class="ic" aria-hidden="true"><use href="#i-clipboard-paste"/></svg> 복사한 캡처 그림 붙여넣기</button>
       <textarea id="input" rows="5" placeholder="여기에 명단을 붙여넣으세요.&#10;줄바꿈·쉼표·띄어쓰기 모두 괜찮고, 번호(1. 2.)는 알아서 지워요."></textarea>
       <button type="button" class="big gold" id="addBtn">명단에 넣기</button>
       <p class="notice" id="notice" role="status"></p>
@@ -104,7 +127,7 @@
   <div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle">
     <div class="result">
       <p class="result-prize" id="resultPrize"></p>
-      <h2 id="resultTitle">🎉 축하합니다! 🎉</h2>
+      <h2 id="resultTitle">축하합니다!</h2>
       <ul class="winners" id="winners"></ul>
       <div class="row center">
         <button type="button" class="big red" id="redrawBtn" hidden></button>
@@ -115,7 +138,7 @@
 
   <div class="overlay" id="pickBox" hidden role="dialog" aria-modal="true" aria-labelledby="pickTitle">
     <div class="result">
-      <h2 id="pickTitle">☁️ 불러올 명단 고르기</h2>
+      <h2 id="pickTitle">불러올 명단 고르기</h2>
       <ul class="picks" id="pickList"></ul>
       <button type="button" class="big" id="pickClose">닫기</button>
     </div>

@@ -7,10 +7,12 @@ import { burst } from './confetti.js';
 const $ = (id) => document.getElementById(id);
 const KEY = 'hanullim-lucky-draw';
 
-const state = { people: [], winners: [], excluded: [], round: 0, sound: true, voice: false, theme: 'dark' };
+const state = { people: [], winners: [], excluded: [], round: 0, sound: true, voice: false, theme: 'light' };
 try {
   Object.assign(state, JSON.parse(localStorage.getItem(KEY)) || {});
 } catch { /* 저장을 못 쓰는 브라우저면 그냥 새로 시작 */ }
+// 대시보드와 같은 새 화면으로 바뀐 뒤 처음 열 때는 밝게 시작
+if (!state.look) Object.assign(state, { look: 1, theme: 'light' });
 
 function save() {
   try {
@@ -64,7 +66,7 @@ function render() {
   );
   // 제외된 사람은 뽑기 버튼 위에 크게 보여 준다
   $('outBox').hidden = !excluded.size;
-  $('outTitle').textContent = `🚫 제외된 사람 ${excluded.size}명 (이름을 누르면 되돌려요)`;
+  $('outTitle').textContent = `제외된 사람 ${excluded.size}명 (이름을 누르면 되돌려요)`;
   $('outList').replaceChildren(...state.excluded.map((name) => {
     const li = el('li');
     li.append(button(`${name} ↩`, () => restore(name)));
@@ -73,7 +75,8 @@ function render() {
   if (!rolling) {
     $('stageLabel').textContent = !state.people.length ? '참석자 명단을 먼저 넣어 주세요'
       : left ? '두근두근, 다음 주인공은?' : '모두 뽑았어요!';
-    $('stageName').textContent = left || !state.people.length ? '🎁' : '👏';
+    $('stageName').textContent = '';
+    $('stage').classList.add('idle');
   }
 
   $('history').replaceChildren(...state.winners.map((w, i) => {
@@ -138,6 +141,7 @@ function draw(count) {
   renderButtons();
   document.activeElement?.blur();
   const stage = $('stage');
+  stage.classList.remove('idle');
   stage.classList.add('rolling');
   stage.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   $('stageLabel').textContent = '두구두구두구… (화면을 누르면 바로 공개)';
@@ -234,11 +238,11 @@ function applySettings() {
   sound.on = state.sound;
   document.documentElement.dataset.theme = state.theme;
   $('soundBtn').setAttribute('aria-pressed', state.sound);
-  $('soundBtn').firstChild.textContent = state.sound ? '🔊' : '🔇';
+  $('soundBtn').querySelector('use').setAttribute('href', state.sound ? '#i-volume-2' : '#i-volume-x');
   $('voiceBtn').setAttribute('aria-pressed', state.voice);
-  $('themeBtn').firstChild.textContent = state.theme === 'dark' ? '🌙' : '☀️';
+  $('themeBtn').querySelector('use').setAttribute('href', state.theme === 'dark' ? '#i-sun' : '#i-moon');
   document.querySelector('meta[name="theme-color"]').content =
-    getComputedStyle(document.documentElement).getPropertyValue('--color-bg').trim();
+    getComputedStyle(document.documentElement).getPropertyValue('--color-bar').trim();
 }
 
 function toggle(key, value) {
@@ -337,7 +341,7 @@ function previewLoad(names, title) {
   const saved = new Set(names);
   const added = names.filter((n) => !now.has(n));
   const removed = state.people.filter((n) => !saved.has(n));
-  $('loadTitle').textContent = `☁️ ${title} · ${names.length}명`;
+  $('loadTitle').textContent = `${title} · ${names.length}명`;
   $('loadDiff').textContent = !state.people.length ? '지금 화면에는 명단이 없어요.'
     : !added.length && !removed.length ? `지금 화면(${state.people.length}명)과 같아요.`
       : [`지금 화면은 ${state.people.length}명`,
@@ -379,7 +383,7 @@ function pickEntry(entries) {
       const li = el('li');
       const open = button(entry.title, () => done({ entry }), 'open');
       open.append(el('small', `${entry.date || '날짜 없음'} · ${entry.names.length}명`));
-      const del = button('🗑️', () => done({ entry, remove: true }), 'del');
+      const del = button('지우기', () => done({ entry, remove: true }), 'del');
       del.setAttribute('aria-label', `${entryLabel(entry)} 지우기`);
       li.append(open, del);
       return li;
